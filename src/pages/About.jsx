@@ -10,8 +10,8 @@ const GRADIENT =
 const HERO_LINES = [
   { text: "Art doesn’t" },
   { text: "belong in" },
-  { text: "the", gradient: "start" },
-  { text: "background.", gradient: "end" },
+  // { text: "the", gradient: "start" },
+  { text: "the background.", gradient: "end" },
 ];
 
 // A paragraph is a list of parts: plain text, { hi } (brighter cream) or { red }
@@ -110,7 +110,7 @@ function HeadlineLines({ lines, reduced, delay = 0 }) {
   return lines.map((line, i) => (
     <span
       key={line.text}
-      className="block overflow-hidden pb-[0.25em] pt-[0.15em] -mb-[0.25em] -mt-[0.15em]"
+      className="block overflow-hidden -mb-[0.25em] -mt-[0.15em]"
     >
       <motion.span
         className="block"
@@ -118,16 +118,16 @@ function HeadlineLines({ lines, reduced, delay = 0 }) {
         animate={{ y: "0%" }}
         transition={{ duration: 1.1, ease, delay: delay + i * 0.09 }}
       >
-      {line.gradient ? (
-  <span
-    className="bg-clip-text text-transparent"
-    style={{ backgroundImage: GRADIENT }}
-  >
-    {line.text}
-  </span>
-) : (
-  line.text
-)}
+        {line.gradient ? (
+          <span
+            className="bg-clip-text text-transparent"
+            style={{ backgroundImage: GRADIENT }}
+          >
+            {line.text}
+          </span>
+        ) : (
+          line.text
+        )}
       </motion.span>
     </span>
   ));
@@ -151,14 +151,15 @@ export default function AboutPage() {
           />
 
           <div className={wrap}>
-            <h1 className="text-[clamp(2.7rem,8.5vw,8rem)] leading-[0.92] tracking-[-0.045em] text-[var(--jpg-cream)]">
+            <h1 className="text-[clamp(2.8rem,6vw,5.4rem)] font-semibold text-[var(--jpg-cream)]">
               <motion.span
                 initial={reduced ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.8, ease }}
-                className="mb-8 block font-label text-[var(--jpg-red)] sm:mb-10"
+                className="block mb-2 text-lg sm:text-2xl"
+                  style={{ color: "var(--jpg-red)" }}
               >
-                our story
+                  Our story
               </motion.span>
               <HeadlineLines lines={HERO_LINES} reduced={reduced} delay={0.15} />
             </h1>
@@ -173,12 +174,7 @@ export default function AboutPage() {
                 thevibe. is an organisation and a community of and for artists
                 from Africa and the diaspora.
               </p>
-              <div className="mt-8 flex items-center gap-4">
-                <span aria-hidden="true" className="h-px w-10 bg-[var(--jpg-red)]" />
-                <span className="font-label text-[var(--jpg-cream)]/60">
-                  Made to be seen
-                </span>
-              </div>
+              
             </motion.div>
           </div>
         </section>
@@ -206,7 +202,7 @@ export default function AboutPage() {
                 we are
               </motion.h2>
             </div>
-               <div className="mt-10 max-w-3xl sm:mt-14">
+            <div className="mt-10 max-w-3xl sm:mt-14">
               {groups.map((group, gi) => (
                 <div key={gi} className={gi === 0 ? "" : "mt-10 sm:mt-12"}>
                   {group.map((line, li) => (
@@ -241,7 +237,7 @@ export default function AboutPage() {
                 </Reveal>
               </div>
             </div>
-           
+
           </div>
         </section>
 
@@ -273,7 +269,7 @@ export default function AboutPage() {
             </div>
           </div>
         </section>
-        
+
       </div>
 
       {/* Posts 13 to 16: Home, Services and Team already use the first 12 */}

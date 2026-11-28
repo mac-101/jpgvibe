@@ -147,11 +147,11 @@ function ServiceCard({
             open
               ? { duration: 0.6, ease }
               : {
-                  duration: service.duration,
-                  repeat: Infinity,
-                  ease: "easeInOut",
-                  delay: service.floatDelay,
-                }
+                duration: service.duration,
+                repeat: Infinity,
+                ease: "easeInOut",
+                delay: service.floatDelay,
+              }
           }
         >
           {/* Layer 3: 3D tilt */}
@@ -168,11 +168,10 @@ function ServiceCard({
               rotateX: reduced ? 0 : rotateX,
               rotateY: reduced ? 0 : rotateY,
             }}
-            className={`relative isolate min-h-[400px] overflow-hidden rounded-3xl ${
-              service.featured
+            className={`relative isolate min-h-[400px] overflow-hidden rounded-3xl ${service.featured
                 ? "ring-1 ring-[var(--jpg-orange)]/50 shadow-[0_30px_90px_rgba(255,106,0,0.16)]"
                 : ""
-            }`}
+              }`}
           >
             {/* Glass surface */}
             <div
@@ -441,7 +440,7 @@ export default function Services() {
         />
       </div>
 
-      <div className="relative mx-auto max-w-6xl px-6 sm:px-10 lg:px-16">
+      <div className="relative mx-auto max-w-7xl px-6 sm:px-10 lg:px-16">
         <motion.div
           initial={reduced ? false : { opacity: 0, y: 28 }}
           animate={{ opacity: 1, y: 0 }}
@@ -455,29 +454,29 @@ export default function Services() {
               transition={{ duration: 0.9, ease, delay: 0.1 }}
             >
               <span
-                className="block text-xg sm:text-2xl"
+                className="block  sm:text-2xl"
                 style={{ color: "var(--jpg-red)" }}
               >
                 Services
               </span>
 
-              <span className="mt-5 block text-5xl leading-[1.05] sm:text-6xl md:text-7xl">
+              <span className="mt-5 block font-semibold text-5xl leading-[1.05] sm:text-6xl md:text-7xl">
                 Work with
                 <br />
-                The Vibe <span style={{ color: "var(--jpg-red)" }}>.</span>
+                The Vibe<span style={{ color: "var(--jpg-red)" }}>.</span>
               </span>
             </motion.h1>
+            <p
+              className="font-body mt-6 text-xl leading-9 text-[var(--jpg-cream)]/90 sm:text-2xl sm:leading-10"
+              style={{
+                color: "var(--jpg-cream)",
+                opacity: 0.8,
+              }}
+            >
+              From concept to completetion, we shape how your work is seen, presented and remembered.
+            </p>
           </header>
 
-          <p
-            className="mt-6 max-w-xl text-base leading-8 sm:text-lg"
-            style={{
-              color: "var(--jpg-cream)",
-              opacity: 0.8,
-            }}
-          >
-           From concept to completetion, we shape how your work is seen, presented and remembered.
-          </p>
         </motion.div>
 
         <div className="grid items-start gap-6 md:grid-cols-2 lg:gap-8">

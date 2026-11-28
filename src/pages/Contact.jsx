@@ -280,7 +280,7 @@ export default function ContactPage() {
         }}
       />
 
-      <div className="relative mx-auto max-w-6xl px-6 sm:px-10 lg:px-16">
+      <div className="relative mx-auto max-w-7xl px-6 sm:px-10 lg:px-16">
         <div className="grid items-start gap-14 lg:grid-cols-[5fr_7fr] lg:gap-20">
           {/* Left: direct communication info */}
           <motion.div
@@ -289,7 +289,7 @@ export default function ContactPage() {
             transition={{ duration: 0.9, ease }}
             className="lg:sticky lg:top-32"
           >
-            <h1 className="text-5xl leading-[1.05] sm:text-6xl md:text-7xl">
+            <h1 className="text-5xl font-semibold leading-[1.05] sm:text-6xl md:text-7xl">
               Get in
               <br />
               <span style={{ color: "var(--jpg-muted)" }}>touch</span>

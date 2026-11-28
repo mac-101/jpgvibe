@@ -65,7 +65,7 @@ export default function InstagramPage() {
         }}
       />
 
-      <div className="relative mx-auto max-w-6xl px-6 sm:px-10 lg:px-16">
+      <div className="relative mx-auto max-w-7xl px-6 sm:px-10 lg:px-16">
         <motion.div
           initial={reduced ? false : { opacity: 0, y: 28 }}
           animate={{ opacity: 1, y: 0 }}
@@ -77,10 +77,11 @@ export default function InstagramPage() {
             Live from Instagram
           </p>
 
-          <h1 className="text-4xl leading-[1.1] sm:text-5xl md:text-6xl">
-            The vibe,
+          <h1 className="text-4xl leading-[1.1] font-semibold sm:text-5xl md:text-6xl">
+            The vibe<span style={{ color: "var(--jpg-red)" }}>.</span>
+
             <br />
-            <span style={{ color: "var(--jpg-muted)" }}>as it happens.</span>
+            <span style={{ color: "var(--jpg-muted)" }}>as it happens</span>
           </h1>
 
           <p

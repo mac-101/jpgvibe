@@ -157,13 +157,9 @@ function Pitch({ kind }) {
   return (
     <div className="lg:sticky lg:top-32">
       <h1 className="font-heading leading-[1.05]">
-        <span className="block text-6xl text-[var(--jpg-red)] sm:text-7xl md:text-8xl">VibeGig</span>
-        <span className="mt-5 block text-3xl text-[var(--jpg-cream)] sm:text-4xl">{pitch.tagline}</span>
+        <span className="text-4xl text-[var(--jpg-red)] leading-[1.1] font-semibold sm:text-5xl md:text-6xl">VibeGig</span>
+        <span className="mt-5 block font-body text-2xl text-[var(--jpg-cream)] sm:text-3xl">{pitch.tagline}</span>
       </h1>
-
-      <p className="mt-6 text-xl leading-8" style={{ color: "var(--jpg-cream)", opacity: 0.9 }}>
-        {pitch.lead}
-      </p>
 
       <ul className="mt-9 space-y-5">
         {pitch.points.map((point) => (
@@ -641,7 +637,7 @@ export default function WaitlistSection() {
         }}
       />
 
-      <div className="relative mx-auto max-w-6xl px-6 sm:px-10 lg:px-16">
+      <div className="relative mx-auto max-w-7xl px-6 sm:px-10 lg:px-16">
         <motion.div
           initial={reduced ? false : { opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}

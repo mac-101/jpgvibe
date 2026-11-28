@@ -43,33 +43,36 @@ export default function Photobook() {
           className="pointer-events-none absolute -right-32 top-1/4 h-[420px] w-[420px] rounded-full bg-[var(--jpg-orange)] opacity-[0.12] blur-[140px]"
         />
 
-        <div className="relative mx-auto grid w-full max-w-6xl items-center gap-16 md:grid-cols-2">
-          <motion.div
+        <div className="relative mx-auto grid w-full max-w-7xl items-center gap-16 md:grid-cols-2">
+          <motion.h1
             initial={reduced ? false : { opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease }}
           >
-            <p className="mb-7 text-xs uppercase tracking-[0.35em] text-[var(--jpg-orange)]">
+            <span
+              className="block text-xl mb-6 sm:text-2xl"
+              style={{ color: "var(--jpg-red)" }}
+            >
               Publication 001
-            </p>
+            </span>
 
-            <h1 className="max-w-2xl text-6xl font-medium leading-[0.95] tracking-[-0.06em] sm:text-7xl lg:text-8xl">
+            <h1 className="max-w-2xl font-semibold text-5xl leading-[1.05] sm:text-6xl md:text-7xl">
               The
               <br />
               Photobook
               <span className="text-[var(--jpg-red)]">.</span>
             </h1>
 
-            <p className="mt-8 max-w-md text-base leading-8 text-[var(--jpg-muted)] sm:text-lg">
+            <p className="font-body text-xl mt-6 leading-9 text-[var(--jpg-cream)]/90 sm:text-2xl sm:leading-10">
               A printed collection of work. Images made to be held, kept and returned to.
             </p>
 
-            <div className="mt-10 flex flex-wrap items-center gap-5">
+            <div className="mt-10 flex font-label flex-wrap items-center gap-5">
               <span className="rounded-full border border-[var(--jpg-orange)]/50 px-5 py-2.5 text-xs uppercase tracking-[0.2em] text-[var(--jpg-orange)]">
                 Coming Soon
               </span>
             </div>
-          </motion.div>
+          </motion.h1>
 
           {/* Photobook cover placeholder */}
           <motion.div
@@ -89,7 +92,7 @@ export default function Photobook() {
 
               <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-black/10" />
 
-              <div className="absolute inset-0 flex flex-col justify-between p-7 sm:p-9">
+              <div className="absolute font-ui inset-0 flex flex-col justify-between p-7 sm:p-9">
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.4em] text-[var(--jpg-cream)]">
                     the vibe<span className="text-[var(--jpg-red)]">.</span>
@@ -112,26 +115,28 @@ export default function Photobook() {
 
       {/* INTRODUCTION */}
       <section className="border-t border-[var(--jpg-border)] px-6 py-28 sm:px-10 lg:px-16">
-        <div className="mx-auto grid max-w-6xl gap-12 md:grid-cols-2">
+        <div className="mx-auto grid max-w-7xl gap-12 md:grid-cols-2">
           <div>
-            <p className="text-xs uppercase tracking-[0.3em] text-[var(--jpg-red)]">
+            <p className="text-xs font-label text-[var(--jpg-red)]">
               About the publication
             </p>
 
-            <h2 className="mt-6 max-w-lg text-4xl leading-tight tracking-[-0.04em] sm:text-5xl">
+            <h2 className="mt-6 max-w-lg text-4xl leading-tight tracking-[-0.04em] font-semibold sm:text-5xl">
               More than images.
               <br />
               A collection of perspectives.
             </h2>
           </div>
 
-          <div className="flex flex-col justify-end">
-            <p className="text-base leading-8 text-[var(--jpg-muted)]">
-              Our first printed publication is a collection of perspectives. Each piece will be chosen with intention to give the work a life beyond our screens. Yours for a lifetime: to hold, to share and to keep. 
-More information will be shared soon.
+          <div className="flex font-body flex-col justify-end">
+            {/* <p className="text-base leading-8 text-[var(--jpg-muted)]"> */}
+            <p className="font-body text-xl mt-6  text-[var(--jpg-cream)]/90 sm:text-lg">
+
+              Our first printed publication is a collection of perspectives. Each piece will be chosen with intention to give the work a life beyond our screens. Yours for a lifetime: to hold, to share and to keep.
+              More information will be shared soon.
             </p>
 
-            <p className="mt-5 text-sm text-[var(--jpg-cream)]">
+            <p className="font-body text-xl mt-6  text-[var(--jpg-cream)]/90 sm:text-lg">
               Further publication details will be announced soon.
             </p>
           </div>

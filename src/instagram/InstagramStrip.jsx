@@ -55,7 +55,7 @@ export default function InstagramStrip({
         color: "var(--jpg-cream)",
       }}
     >
-      <div className="mx-auto max-w-6xl px-6 sm:px-10 lg:px-16">
+      <div className="mx-auto max-w-7xl px-6 sm:px-10 lg:px-16">
         <div className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
             <p className="mb-4 flex items-center gap-3 font-label">
