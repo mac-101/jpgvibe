@@ -1,0 +1,112 @@
+export const BREVO_API = "https://api.brevo.com/v3";
+
+// Phone-pasted settings often carry stray spaces or quotes. Strip them.
+export const clean = (value) =>
+  String(value ?? "")
+    .trim()
+    .replace(/^["']+|["']+$/g, "")
+    .trim();
+
+export function brevoSettings(env) {
+  return {
+    apiKey: clean(env.BREVO_CONTACTS_API_KEY),
+    listIds: {
+      artist: Number(clean(env.BREVO_LIST_CREATIVES)),
+      client: Number(clean(env.BREVO_LIST_CLIENTS)),
+    },
+  };
+}
+
+function splitName(full) {
+  const parts = String(full ?? "").trim().split(/\s+/).filter(Boolean);
+  return { first: parts[0] ?? "", last: parts.slice(1).join(" ") };
+}
+
+const instagramUrl = (handle) => (handle ? `https://instagram.com/${handle}` : null);
+const xUrl = (handle) => (handle ? `https://x.com/${handle}` : null);
+
+export function buildContact(row, listId) {
+  const { first, last } = splitName(row.name);
+  const disciplines = (row.disciplines ?? []).join(", ");
+
+  const attributes = {
+    FIRSTNAME: first,
+    SIGNUP_TYPE: row.type === "artist" ? "Creative" : "Client",
+    COUNTRY: row.country,
+    CITY: row.city,
+    CONSENT: true,
+    SIGNUP_DATE: new Date(row.created_at).toISOString().slice(0, 10),
+  };
+  if (last) attributes.LASTNAME = last;
+
+  if (row.type === "artist") {
+    attributes.DISCIPLINE = disciplines;
+    const social = instagramUrl(row.instagram) ?? xUrl(row.x_handle);
+    if (social) attributes.SOCIAL_LINK = social;
+    if (row.instagram && row.x_handle) attributes.OTHER_SOCIAL = xUrl(row.x_handle);
+  } else {
+    if (row.booking_for) attributes.BOOKING_FOR = row.booking_for;
+    if (disciplines) attributes.LOOKING_FOR = disciplines;
+  }
+
+  return { email: row.email, updateEnabled: true, listIds: [listId], attributes };
+}
+
+// Creates the contact, or updates it if the email already exists. Never throws.
+export async function syncContact(row, env) {
+  const { apiKey, listIds } = brevoSettings(env);
+  const listId = listIds[row.type];
+
+  if (!apiKey || !Number.isInteger(listId) || listId < 1) {
+    return { ok: false, error: "brevo_not_configured" };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+
+  try {
+    const response = await fetch(`${BREVO_API}/contacts`, {
+      method: "POST",
+      headers: {
+        "api-key": apiKey,
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify(buildContact(row, listId)),
+      signal: controller.signal,
+    });
+
+    if (response.ok) return { ok: true }; // 201 created, 204 updated
+
+    let detail = "";
+    try {
+      const json = await response.json();
+      detail = json?.message ?? json?.code ?? "";
+    } catch {
+      // ignore
+    }
+    return { ok: false, error: `brevo_${response.status}: ${detail}`.slice(0, 300) };
+  } catch (err) {
+    const reason =
+      err.name === "AbortError" ? "timeout" : err.cause?.code ?? err.message;
+    return { ok: false, error: `brevo_network: ${reason}`.slice(0, 300) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function markResult(sql, id, result) {
+  if (result.ok) {
+    await sql`
+      UPDATE waitlist_signups
+      SET brevo_status = 'synced', brevo_synced_at = NOW(),
+          brevo_error = NULL, brevo_attempts = brevo_attempts + 1
+      WHERE id = ${id}`;
+  } else {
+    await sql`
+      UPDATE waitlist_signups
+      SET brevo_status = 'failed', brevo_error = ${result.error},
+          brevo_attempts = brevo_attempts + 1
+      WHERE id = ${id}`;
+  }
+}

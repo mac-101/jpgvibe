@@ -5,6 +5,7 @@ import {
   COUNTRY_GROUPS,
   DISCIPLINE_GROUPS,
 } from "../src/waitlist/data.js";
+import { markResult, syncContact } from "./brevo-contacts.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const IG_RE = /^[A-Za-z0-9._]{1,30}$/;
@@ -49,7 +50,7 @@ function parseDisciplines(value) {
     : null;
 }
 
-export async function submitWaitlist({ body, databaseUrl }) {
+export async function submitWaitlist({ body, databaseUrl, env = {} }) {
   const data = parseBody(body);
   if (!data) return fail("Invalid request.");
 
@@ -66,9 +67,7 @@ export async function submitWaitlist({ body, databaseUrl }) {
     typeof data.email === "string" ? data.email.trim().toLowerCase() : "";
   const country = typeof data.country === "string" ? data.country : "";
   const city =
-    typeof data.city === "string"
-      ? data.city.replace(/\s+/g, " ").trim()
-      : "";
+    typeof data.city === "string" ? data.city.replace(/\s+/g, " ").trim() : "";
 
   if (name.length < 2 || name.length > 120) {
     return fail("Enter a name between 2 and 120 characters.");
@@ -87,9 +86,7 @@ export async function submitWaitlist({ body, databaseUrl }) {
   );
   if (!disciplines) {
     return fail(
-      type === "artist"
-        ? "Choose what you do."
-        : "Choose who you would like to book."
+      type === "artist" ? "Choose what you do." : "Choose who you would like to book."
     );
   }
 
@@ -111,7 +108,8 @@ export async function submitWaitlist({ body, databaseUrl }) {
 
   if (data.consent !== true) return fail("Please agree to the privacy policy.");
 
-  if (!databaseUrl) {
+  const dbUrl = databaseUrl || env.DATABASE_URL;
+  if (!dbUrl) {
     console.error("Waitlist database is not configured.");
     return {
       status: 500,
@@ -119,17 +117,21 @@ export async function submitWaitlist({ body, databaseUrl }) {
     };
   }
 
+  // 1. Our database is the main record. If this fails, the sign-up fails.
+  let sql;
+  let row = null;
   try {
-    const sql = neon(databaseUrl);
-    // consented_at and created_at use the database clock, never the browser's
-    await sql`
+    sql = neon(dbUrl);
+    const rows = await sql`
       INSERT INTO waitlist_signups
         (type, name, email, country, city, disciplines, booking_for, instagram, x_handle)
       VALUES
         (${type}, ${name}, ${email}, ${country}, ${city}, ${disciplines}::text[],
          ${bookingFor}, ${instagram}, ${xHandle})
       ON CONFLICT (type, email) DO NOTHING
-    `;
+      RETURNING id, type, name, email, country, city, disciplines, booking_for,
+                instagram, x_handle, created_at`;
+    row = rows[0] ?? null; // null when the person had already signed up
   } catch (error) {
     console.error("Waitlist submission failed.", error?.code ?? "database_error");
     return {
@@ -138,5 +140,16 @@ export async function submitWaitlist({ body, databaseUrl }) {
     };
   }
 
-  return { status: 200, body: { ok: true } };
+  // 2. Brevo is a copy. It can never block the sign-up.
+  if (row) {
+    try {
+      const result = await syncContact(row, env);
+      if (!result.ok) console.error("Brevo sync failed:", result.error);
+      await markResult(sql, row.id, result);
+    } catch (error) {
+      console.error("Brevo sync error:", error?.code ?? error?.message ?? "unknown");
+    }
   }
+
+  return { status: 200, body: { ok: true } };
+}
