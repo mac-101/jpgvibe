@@ -5,7 +5,11 @@ import {
   COUNTRY_GROUPS,
   DISCIPLINE_GROUPS,
 } from "../src/waitlist/data.js";
-import { markResult, syncContact } from "./brevo-contacts.js";
+import {
+  markResult,
+  sendWaitlistConfirmation,
+  syncContact,
+} from "./brevo-contacts.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const IG_RE = /^[A-Za-z0-9._]{1,30}$/;
@@ -143,11 +147,20 @@ export async function submitWaitlist({ body, databaseUrl, env = {} }) {
   // 2. Brevo is a copy. It can never block the sign-up.
   if (row) {
     try {
-      const result = await syncContact(row, env);
+      const [result, confirmation] = await Promise.all([
+        syncContact(row, env),
+        sendWaitlistConfirmation(row, env),
+      ]);
       if (!result.ok) console.error("Brevo sync failed:", result.error);
+      if (!confirmation.ok) {
+        console.error("Waitlist confirmation email failed:", confirmation.error);
+      }
       await markResult(sql, row.id, result);
     } catch (error) {
-      console.error("Brevo sync error:", error?.code ?? error?.message ?? "unknown");
+      console.error(
+        "Brevo signup processing error:",
+        error?.code ?? error?.message ?? "unknown",
+      );
     }
   }
 

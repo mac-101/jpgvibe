@@ -22,6 +22,16 @@ function splitName(full) {
   return { first: parts[0] ?? "", last: parts.slice(1).join(" ") };
 }
 
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]);
+}
+
 const instagramUrl = (handle) => (handle ? `https://instagram.com/${handle}` : null);
 const xUrl = (handle) => (handle ? `https://x.com/${handle}` : null);
 
@@ -50,6 +60,66 @@ export function buildContact(row, listId) {
   }
 
   return { email: row.email, updateEnabled: true, listIds: [listId], attributes };
+}
+
+export async function sendWaitlistConfirmation(row, env) {
+  const apiKey = clean(env.BREVO_CONTACTS_API_KEY);
+  if (!apiKey) {
+    return { ok: false, error: "brevo_email_missing_api_key" };
+  }
+
+  const firstName = splitName(row.name).first || "there";
+  const signupType = row.type === "artist" ? "artist" : "client";
+  const greetingName = escapeHtml(firstName);
+  const message =
+    row.type === "artist"
+      ? "We'll email you when VibeGig opens for bookings."
+      : "We'll email you when VibeGig opens so you can start booking.";
+  const subject = `You're on TheVibe's ${signupType} waitlist`;
+  const textContent = `Hi ${firstName},\n\nThanks for joining TheVibe's ${signupType} waitlist. We've received your signup. ${message}\n\nTheVibe`;
+  const htmlContent = `<p>Hi ${greetingName},</p><p>Thanks for joining TheVibe's ${signupType} waitlist. We've received your signup. ${escapeHtml(message)}</p><p>TheVibe</p>`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 4000);
+
+  try {
+    const response = await fetch(`${BREVO_API}/smtp/email`, {
+      method: "POST",
+      headers: {
+        "api-key": apiKey,
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify({
+        sender: { name: "TheVibe", email: "hello@thevibe.red" },
+        to: [{ email: row.email, name: row.name }],
+        subject,
+        textContent,
+        htmlContent,
+      }),
+      signal: controller.signal,
+    });
+
+    if (response.ok) return { ok: true };
+
+    let detail = "";
+    try {
+      const json = await response.json();
+      detail = json?.message ?? json?.code ?? "";
+    } catch {
+      // ignore
+    }
+    return {
+      ok: false,
+      error: `brevo_email_${response.status}: ${detail}`.slice(0, 300),
+    };
+  } catch (err) {
+    const reason =
+      err.name === "AbortError" ? "timeout" : err.cause?.code ?? err.message;
+    return { ok: false, error: `brevo_email_network: ${reason}`.slice(0, 300) };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 // Creates the contact, or updates it if the email already exists. Never throws.
