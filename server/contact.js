@@ -1,0 +1,184 @@
+import { neon } from "@neondatabase/serverless";
+import {
+  INQUIRY_TYPES,
+  SERVICE_INQUIRY_TYPES,
+} from "../src/contact/data.js";
+import {
+  escapeHtml,
+  sendBrevoTransactionalEmail,
+} from "./brevo-contacts.js";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const INQUIRY_TYPE_KEYS = new Set(Object.keys(INQUIRY_TYPES));
+const SERVICE_INTEREST_KEYS = new Set(Object.keys(SERVICE_INQUIRY_TYPES));
+const SENDER = { name: "TheVibe", email: "hello@thevibe.red" };
+
+function parseBody(body) {
+  if (typeof body === "string") {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      return null;
+    }
+  }
+  return body && typeof body === "object" && !Array.isArray(body) ? body : null;
+}
+
+export function normalizeInquiry(body) {
+  const data = parseBody(body);
+  if (!data) return { error: "Invalid request." };
+
+  const name = typeof data.name === "string" ? data.name.trim() : "";
+  const email =
+    typeof data.email === "string" ? data.email.trim().toLowerCase() : "";
+  const service = typeof data.service === "string" ? data.service : "";
+  const interest =
+    typeof data.interest === "string" && data.interest
+      ? data.interest
+      : null;
+  const message = typeof data.message === "string" ? data.message.trim() : "";
+
+  if (name.length < 2 || name.length > 120 || /[\r\n]/.test(name)) {
+    return { error: "Enter a valid name." };
+  }
+  if (email.length > 254 || !EMAIL_RE.test(email)) {
+    return { error: "Enter a valid email address." };
+  }
+  if (!INQUIRY_TYPE_KEYS.has(service)) {
+    return { error: "Choose a valid inquiry type." };
+  }
+  if (interest && !SERVICE_INTEREST_KEYS.has(interest)) {
+    return { error: "Choose a valid service." };
+  }
+  if (message.length < 10 || message.length > 2000) {
+    return { error: "Message must be between 10 and 2000 characters." };
+  }
+
+  return { value: { name, email, service, interest, message } };
+}
+
+export function makeEmails(inquiry) {
+  const typeLabel = INQUIRY_TYPES[inquiry.service].title;
+  const interestLabel = inquiry.interest
+    ? inquiry.interest.replace(/-/g, " ")
+    : "Not specified";
+  const safeName = escapeHtml(inquiry.name);
+  const safeEmail = escapeHtml(inquiry.email);
+  const safeType = escapeHtml(typeLabel);
+  const safeInterest = escapeHtml(interestLabel);
+  const safeMessage = escapeHtml(inquiry.message);
+  const textDetails = [
+    "New contact form inquiry",
+    "",
+    `Name: ${inquiry.name}`,
+    `Email: ${inquiry.email}`,
+    `Inquiry type: ${typeLabel}`,
+    `Service interest: ${interestLabel}`,
+    "",
+    "Message:",
+    inquiry.message,
+  ].join("\n");
+
+  return {
+    notification: {
+      sender: SENDER,
+      to: [{ email: SENDER.email, name: SENDER.name }],
+      replyTo: { email: inquiry.email, name: inquiry.name },
+      subject: `New ${typeLabel} inquiry`,
+      textContent: textDetails,
+      htmlContent: `<h2>New contact form inquiry</h2><p><strong>Name:</strong> ${safeName}</p><p><strong>Email:</strong> ${safeEmail}</p><p><strong>Inquiry type:</strong> ${safeType}</p><p><strong>Service interest:</strong> ${safeInterest}</p><p><strong>Message:</strong></p><p style="white-space:pre-wrap">${safeMessage}</p>`,
+    },
+    confirmation: {
+      sender: SENDER,
+      to: [{ email: inquiry.email, name: inquiry.name }],
+      replyTo: SENDER,
+      subject: "We received your message",
+      textContent: `Hi ${inquiry.name},\n\nThanks for contacting TheVibe about ${typeLabel.toLowerCase()}. We received your message and will get back to you as soon as we can.\n\nTheVibe`,
+      htmlContent: `<p>Hi ${safeName},</p><p>Thanks for contacting TheVibe about ${safeType.toLowerCase()}. We received your message and will get back to you as soon as we can.</p><p>TheVibe</p>`,
+    },
+  };
+}
+
+export async function submitContact({ body, databaseUrl, env = {} }) {
+  const data = parseBody(body);
+  if (!data) return { status: 400, body: { error: "Invalid request." } };
+
+  if (typeof data.website === "string" && data.website.trim()) {
+    return { status: 200, body: { ok: true } };
+  }
+
+  const normalized = normalizeInquiry(data);
+  if (normalized.error) {
+    return { status: 400, body: { error: normalized.error } };
+  }
+
+  const dbUrl = databaseUrl || env.DATABASE_URL;
+  if (!dbUrl) {
+    console.error("Contact form database is not configured.");
+    return {
+      status: 500,
+      body: { error: "Unable to send your message right now." },
+    };
+  }
+
+  const sql = neon(dbUrl);
+  let inquiryId;
+  try {
+    const [row] = await sql`
+      INSERT INTO contact_inquiries (name, email, service, interest, message)
+      VALUES (
+        ${normalized.value.name},
+        ${normalized.value.email},
+        ${normalized.value.service},
+        ${normalized.value.interest},
+        ${normalized.value.message}
+      )
+      RETURNING id`;
+    inquiryId = row.id;
+  } catch (error) {
+    console.error("Contact inquiry save failed.", error?.code ?? "database_error");
+    return {
+      status: 500,
+      body: { error: "Unable to save your message. Please try again." },
+    };
+  }
+
+  const emails = makeEmails(normalized.value);
+  try {
+    const [notification, confirmation] = await Promise.all([
+      sendBrevoTransactionalEmail(emails.notification, env),
+      sendBrevoTransactionalEmail(emails.confirmation, env),
+    ]);
+
+    if (!notification.ok) {
+      console.error("Contact notification email failed:", notification.error);
+    }
+    if (!confirmation.ok) {
+      console.error("Contact confirmation email failed:", confirmation.error);
+    }
+
+    try {
+      await sql`
+        UPDATE contact_inquiries
+        SET notification_status = ${notification.ok ? "sent" : "failed"},
+            notification_sent_at = CASE WHEN ${notification.ok} THEN NOW() ELSE NULL END,
+            notification_error = ${notification.ok ? null : notification.error},
+            confirmation_status = ${confirmation.ok ? "sent" : "failed"},
+            confirmation_sent_at = CASE WHEN ${confirmation.ok} THEN NOW() ELSE NULL END,
+            confirmation_error = ${confirmation.ok ? null : confirmation.error}
+        WHERE id = ${inquiryId}`;
+    } catch (error) {
+      console.error(
+        "Contact email status save failed.",
+        error?.code ?? error?.message ?? "unknown",
+      );
+    }
+  } catch (error) {
+    console.error(
+      "Contact email delivery processing failed.",
+      error?.code ?? error?.message ?? "unknown",
+    );
+  }
+
+  return { status: 200, body: { ok: true } };
+}

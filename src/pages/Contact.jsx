@@ -14,12 +14,13 @@ import {
 } from "react-icons/fa6";
 import { ROUTES } from "../routes";
 import { ACCOUNTS } from "../instagram/data";
+import { INQUIRY_TYPES, SERVICE_INQUIRY_TYPES } from "../contact/data";
 
 const ease = [0.22, 1, 0.36, 1];
 
 /* ---------- Placeholders: replace with the real details ---------- */
 const CONTACT = {
-  email: "hello@thevibe.com",
+  email: "hello@thevibe.red",
   studios: [
     { city: "Lagos, Nigeria", note: "Visits by appointment" },
     { city: "London, United Kingdom", note: "Visits by appointment" },
@@ -37,66 +38,20 @@ const CONTACT = {
   ],
 };
 
-const INQUIRY_TYPES = {
-  general: {
-    title: "General",
-    description:
-      "For general questions, feedback or inquiries that do not fit another category.",
-  },
-  artist: {
-    title: "Artist",
-    description:
-      "For artists interested in curation, exhibitions, branding or portfolio support.",
-  },
-  "brand-partnership": {
-    title: "Brand and partnership",
-    description:
-      "For brands and organizations interested in creative services or a partnership with thevibe.",
-  },
-  press: {
-    title: "Press",
-    description:
-      "For media, interview, press and editorial inquiries.",
-  },
-};
-
-const SERVICE_INQUIRY_TYPES = {
-  "fine-art-curation": "artist",
-  "commercial-photography": "brand-partnership",
-  "artist-branding": "artist",
-  "creator-network": "artist",
-  "creative-direction": "brand-partnership",
-};
-
-/* ---------- Submission. Flip USE_.K once your backend exists ---------- */
-
-/* ---------- Formspree submission ---------- */
-const FORMSPREE_ENDPOINT = import.meta.env.VITE_FORMSPREE_ENDPOINT;
-
 async function submitInquiry(payload) {
-  const res = await fetch(FORMSPREE_ENDPOINT, {
+  const res = await fetch("/api/contact", {
     method: "POST",
     headers: {
-      Accept: "application/json",
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      name: payload.name,
-      email: payload.email,
-      service: payload.service,
-      interest: payload.interest || "None",
-      message: payload.message,
-      _subject: `New ${payload.service} inquiry from ${payload.name}`,
-      _gotcha: payload.website || "",
-    }),
+    body: JSON.stringify(payload),
   });
 
   const data = await res.json().catch(() => null);
 
   if (!res.ok) {
     throw new Error(
-      data?.errors?.map((error) => error.message).join(", ") ||
-        "Failed to submit your message."
+      data?.error || "Failed to submit your message."
     );
   }
 

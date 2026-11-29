@@ -22,7 +22,7 @@ function splitName(full) {
   return { first: parts[0] ?? "", last: parts.slice(1).join(" ") };
 }
 
-function escapeHtml(value) {
+export function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
     "&": "&amp;",
     "<": "&lt;",
@@ -62,22 +62,11 @@ export function buildContact(row, listId) {
   return { email: row.email, updateEnabled: true, listIds: [listId], attributes };
 }
 
-export async function sendWaitlistConfirmation(row, env) {
+export async function sendBrevoTransactionalEmail(email, env) {
   const apiKey = clean(env.BREVO_CONTACTS_API_KEY);
   if (!apiKey) {
     return { ok: false, error: "brevo_email_missing_api_key" };
   }
-
-  const firstName = splitName(row.name).first || "there";
-  const signupType = row.type === "artist" ? "artist" : "client";
-  const greetingName = escapeHtml(firstName);
-  const message =
-    row.type === "artist"
-      ? "We'll email you when VibeGig opens for bookings."
-      : "We'll email you when VibeGig opens so you can start booking.";
-  const subject = `You're on TheVibe's ${signupType} waitlist`;
-  const textContent = `Hi ${firstName},\n\nThanks for joining TheVibe's ${signupType} waitlist. We've received your signup. ${message}\n\nTheVibe`;
-  const htmlContent = `<p>Hi ${greetingName},</p><p>Thanks for joining TheVibe's ${signupType} waitlist. We've received your signup. ${escapeHtml(message)}</p><p>TheVibe</p>`;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 4000);
@@ -90,13 +79,7 @@ export async function sendWaitlistConfirmation(row, env) {
         "content-type": "application/json",
         accept: "application/json",
       },
-      body: JSON.stringify({
-        sender: { name: "TheVibe", email: "hello@thevibe.red" },
-        to: [{ email: row.email, name: row.name }],
-        subject,
-        textContent,
-        htmlContent,
-      }),
+      body: JSON.stringify(email),
       signal: controller.signal,
     });
 
@@ -120,6 +103,27 @@ export async function sendWaitlistConfirmation(row, env) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+export async function sendWaitlistConfirmation(row, env) {
+  const firstName = splitName(row.name).first || "there";
+  const signupType = row.type === "artist" ? "artist" : "client";
+  const greetingName = escapeHtml(firstName);
+  const message =
+    row.type === "artist"
+      ? "We'll email you when VibeGig opens for bookings."
+      : "We'll email you when VibeGig opens so you can start booking.";
+  const subject = `You're on TheVibe's ${signupType} waitlist`;
+  const textContent = `Hi ${firstName},\n\nThanks for joining TheVibe's ${signupType} waitlist. We've received your signup. ${message}\n\nTheVibe`;
+  const htmlContent = `<p>Hi ${greetingName},</p><p>Thanks for joining TheVibe's ${signupType} waitlist. We've received your signup. ${escapeHtml(message)}</p><p>TheVibe</p>`;
+
+  return sendBrevoTransactionalEmail({
+    sender: { name: "TheVibe", email: "hello@thevibe.red" },
+    to: [{ email: row.email, name: row.name }],
+    subject,
+    textContent,
+    htmlContent,
+  }, env);
 }
 
 // Creates the contact, or updates it if the email already exists. Never throws.

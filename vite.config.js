@@ -91,6 +91,49 @@ function waitlistApi(env) {
   };
 }
 
+function contactApi(env) {
+  return {
+    name: "local-contact-api",
+    configureServer(server) {
+      server.middlewares.use("/api/contact", async (req, res) => {
+        res.setHeader("Content-Type", "application/json");
+        res.setHeader("Cache-Control", "no-store");
+
+        if (req.method !== "POST") {
+          res.setHeader("Allow", "POST");
+          res.statusCode = 405;
+          res.end(JSON.stringify({ error: "Method not allowed." }));
+          return;
+        }
+
+        try {
+          const body = await readWaitlistBody(req);
+          const { submitContact } = await server.ssrLoadModule(
+            "/server/contact.js",
+          );
+          const result = await submitContact({
+            body,
+            databaseUrl: env.DATABASE_URL,
+            env,
+          });
+          res.statusCode = result.status;
+          res.end(JSON.stringify(result.body));
+        } catch (error) {
+          if (error.statusCode === 413) {
+            res.statusCode = 413;
+            res.end(JSON.stringify({ error: error.message }));
+            return;
+          }
+
+          console.error("Local contact API failed.");
+          res.statusCode = 500;
+          res.end(JSON.stringify({ error: "Unable to send your message." }));
+        }
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   // Reads .env.local. The "" means all variables, not just VITE_ ones.
   const env = loadEnv(mode, process.cwd(), "");
@@ -100,6 +143,7 @@ export default defineConfig(({ mode }) => {
       react(), tailwindcss(),
       feedApi(env),
       waitlistApi(env),
+      contactApi(env),
     ],
   };
 });
