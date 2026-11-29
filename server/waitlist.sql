@@ -17,3 +17,9 @@ CREATE TABLE IF NOT EXISTS waitlist_signups (
 
 COMMENT ON COLUMN waitlist_signups.disciplines IS
   'artist: what they do. client: who they want to book.';
+
+ALTER TABLE waitlist_signups
+  ADD COLUMN IF NOT EXISTS brevo_status TEXT NOT NULL DEFAULT 'pending',
+  ADD COLUMN IF NOT EXISTS brevo_synced_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS brevo_error TEXT,
+  ADD COLUMN IF NOT EXISTS brevo_attempts INTEGER NOT NULL DEFAULT 0;

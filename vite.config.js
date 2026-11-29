@@ -71,6 +71,7 @@ function waitlistApi(env) {
           const result = await submitWaitlist({
             body,
             databaseUrl: env.DATABASE_URL,
+            env,
           });
           res.statusCode = result.status;
           res.end(JSON.stringify(result.body));
