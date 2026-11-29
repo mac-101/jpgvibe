@@ -1,4 +1,5 @@
 import { useLayoutEffect } from 'react'
+import { Analytics } from '@vercel/analytics/react';
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import Home from './pages/Home'
 import ServicesPage from './pages/Service'
@@ -52,6 +53,8 @@ function App() {
         </a>
         <RouteSeo />
         <ScrollToTop />
+        <Analytics />
+
         <InstagramProvider>
 
           <Navbar />
