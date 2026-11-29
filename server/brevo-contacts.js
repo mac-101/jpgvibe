@@ -57,8 +57,14 @@ export async function syncContact(row, env) {
   const { apiKey, listIds } = brevoSettings(env);
   const listId = listIds[row.type];
 
-  if (!apiKey || !Number.isInteger(listId) || listId < 1) {
-    return { ok: false, error: "brevo_not_configured" };
+  if (!apiKey) {
+    return { ok: false, error: "brevo_missing_api_key" };
+  }
+  if (!Number.isInteger(listId) || listId < 1) {
+    return {
+      ok: false,
+      error: `brevo_missing_list_id_${row.type}`,
+    };
   }
 
   const controller = new AbortController();
