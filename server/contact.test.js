@@ -39,7 +39,7 @@ test("builds team notification with visitor reply-to and visitor confirmation", 
     message: "First line\nSecond line",
   });
 
-  assert.equal(notification.to[0].email, "hello@thevibe.red");
+  assert.equal(notification.to[0].email, "partners@thevibe.red");
   assert.deepEqual(notification.replyTo, {
     email: "alex@example.com",
     name: "<Alex>",
@@ -48,4 +48,20 @@ test("builds team notification with visitor reply-to and visitor confirmation", 
   assert.match(notification.textContent, /First line\nSecond line/);
   assert.equal(confirmation.to[0].email, "alex@example.com");
   assert.equal(confirmation.replyTo.email, "hello@thevibe.red");
+});
+
+test("routes contact notifications to the correct team inbox", () => {
+  const makeFor = (service) =>
+    makeEmails({
+      name: "Alex Example",
+      email: "alex@example.com",
+      service,
+      interest: null,
+      message: "I would like to know more.",
+    }).notification.to[0].email;
+
+  assert.equal(makeFor("general"), "hello@thevibe.red");
+  assert.equal(makeFor("artist"), "creatives@thevibe.red");
+  assert.equal(makeFor("brand-partnership"), "partners@thevibe.red");
+  assert.equal(makeFor("press"), "partners@thevibe.red");
 });

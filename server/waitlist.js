@@ -6,7 +6,9 @@ import {
   DISCIPLINE_GROUPS,
 } from "../src/waitlist/data.js";
 import {
+  escapeHtml,
   markResult,
+  sendBrevoTransactionalEmail,
   sendWaitlistConfirmation,
   syncContact,
 } from "./brevo-contacts.js";
@@ -21,6 +23,38 @@ const DISCIPLINES = new Set(DISCIPLINE_GROUPS.flatMap((g) => g.options));
 const BOOKING = new Set(BOOKING_FOR);
 
 const fail = (error) => ({ status: 400, body: { error } });
+
+function waitlistNotification(row) {
+  const signupType = row.type === "artist" ? "Artist" : "Client";
+  const safe = (value) => escapeHtml(value ?? "Not provided");
+  const disciplines = row.disciplines?.join(", ") || "Not provided";
+  const details = [
+    `New ${signupType.toLowerCase()} waitlist signup`,
+    "",
+    `Name: ${row.name}`,
+    `Email: ${row.email}`,
+    `Country: ${row.country}`,
+    `City: ${row.city}`,
+    `Interests: ${disciplines}`,
+    ...(row.type === "artist"
+      ? [
+          `Instagram: ${row.instagram || "Not provided"}`,
+          `X: ${row.x_handle || "Not provided"}`,
+        ]
+      : [`Booking for: ${row.booking_for || "Not provided"}`]),
+  ].join("\n");
+
+  return {
+    sender: { name: "TheVibe", email: "hello@thevibe.red" },
+    to: [{ email: "hello@thevibe.red", name: "TheVibe" }],
+    replyTo: { email: row.email, name: row.name },
+    subject: `New ${signupType.toLowerCase()} waitlist signup`,
+    textContent: details,
+    htmlContent: `<h2>New ${signupType.toLowerCase()} waitlist signup</h2><p><strong>Name:</strong> ${safe(row.name)}</p><p><strong>Email:</strong> ${safe(row.email)}</p><p><strong>Country:</strong> ${safe(row.country)}</p><p><strong>City:</strong> ${safe(row.city)}</p><p><strong>Interests:</strong> ${safe(disciplines)}</p>${row.type === "artist"
+      ? `<p><strong>Instagram:</strong> ${safe(row.instagram)}</p><p><strong>X:</strong> ${safe(row.x_handle)}</p>`
+      : `<p><strong>Booking for:</strong> ${safe(row.booking_for)}</p>`}`,
+  };
+}
 
 function parseBody(body) {
   if (typeof body === "string") {
@@ -53,6 +87,8 @@ function parseDisciplines(value) {
     ? unique
     : null;
 }
+
+export { waitlistNotification };
 
 export async function submitWaitlist({ body, databaseUrl, env = {} }) {
   const data = parseBody(body);
@@ -147,13 +183,17 @@ export async function submitWaitlist({ body, databaseUrl, env = {} }) {
   // 2. Brevo is a copy. It can never block the sign-up.
   if (row) {
     try {
-      const [result, confirmation] = await Promise.all([
+      const [result, confirmation, notification] = await Promise.all([
         syncContact(row, env),
         sendWaitlistConfirmation(row, env),
+        sendBrevoTransactionalEmail(waitlistNotification(row), env),
       ]);
       if (!result.ok) console.error("Brevo sync failed:", result.error);
       if (!confirmation.ok) {
         console.error("Waitlist confirmation email failed:", confirmation.error);
+      }
+      if (!notification.ok) {
+        console.error("Waitlist notification email failed:", notification.error);
       }
       await markResult(sql, row.id, result);
     } catch (error) {

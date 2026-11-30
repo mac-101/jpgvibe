@@ -12,6 +12,12 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INQUIRY_TYPE_KEYS = new Set(Object.keys(INQUIRY_TYPES));
 const SERVICE_INTEREST_KEYS = new Set(Object.keys(SERVICE_INQUIRY_TYPES));
 const SENDER = { name: "TheVibe", email: "hello@thevibe.red" };
+const INQUIRY_RECIPIENTS = {
+  general: "hello@thevibe.red",
+  artist: "creatives@thevibe.red",
+  "brand-partnership": "partners@thevibe.red",
+  press: "partners@thevibe.red",
+};
 
 function parseBody(body) {
   if (typeof body === "string") {
@@ -82,7 +88,7 @@ export function makeEmails(inquiry) {
   return {
     notification: {
       sender: SENDER,
-      to: [{ email: SENDER.email, name: SENDER.name }],
+      to: [{ email: INQUIRY_RECIPIENTS[inquiry.service] }],
       replyTo: { email: inquiry.email, name: inquiry.name },
       subject: `New ${typeLabel} inquiry`,
       textContent: textDetails,
