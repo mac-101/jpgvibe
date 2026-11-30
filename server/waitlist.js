@@ -12,6 +12,7 @@ import {
   sendWaitlistConfirmation,
   syncContact,
 } from "./brevo-contacts.js";
+import { renderBrandedEmail } from "./email-template.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const IG_RE = /^[A-Za-z0-9._]{1,30}$/;
@@ -50,9 +51,14 @@ function waitlistNotification(row) {
     replyTo: { email: row.email, name: row.name },
     subject: `New ${signupType.toLowerCase()} waitlist signup`,
     textContent: details,
-    htmlContent: `<h2>New ${signupType.toLowerCase()} waitlist signup</h2><p><strong>Name:</strong> ${safe(row.name)}</p><p><strong>Email:</strong> ${safe(row.email)}</p><p><strong>Country:</strong> ${safe(row.country)}</p><p><strong>City:</strong> ${safe(row.city)}</p><p><strong>Interests:</strong> ${safe(disciplines)}</p>${row.type === "artist"
-      ? `<p><strong>Instagram:</strong> ${safe(row.instagram)}</p><p><strong>X:</strong> ${safe(row.x_handle)}</p>`
-      : `<p><strong>Booking for:</strong> ${safe(row.booking_for)}</p>`}`,
+    htmlContent: renderBrandedEmail({
+      preheader: `A new ${signupType.toLowerCase()} joined TheVibe's waitlist.`,
+      eyebrow: "NEW WAITLIST SIGNUP",
+      title: `New ${signupType.toLowerCase()} signup`,
+      content: `<p style="margin:0 0 12px;"><strong>Name:</strong> ${safe(row.name)}</p><p style="margin:0 0 12px;"><strong>Email:</strong> <a href="mailto:${safe(row.email)}" style="color:#171510;">${safe(row.email)}</a></p><p style="margin:0 0 12px;"><strong>Country:</strong> ${safe(row.country)}</p><p style="margin:0 0 12px;"><strong>City:</strong> ${safe(row.city)}</p><p style="margin:0 0 12px;"><strong>Interests:</strong> ${safe(disciplines)}</p>${row.type === "artist"
+        ? `<p style="margin:0 0 12px;"><strong>Instagram:</strong> ${safe(row.instagram)}</p><p style="margin:0 0 12px;"><strong>X:</strong> ${safe(row.x_handle)}</p>`
+        : `<p style="margin:0 0 12px;"><strong>Booking for:</strong> ${safe(row.booking_for)}</p>`}<p style="margin:18px 0 0;font-size:13px;color:#777165;">Reply directly to this email to contact ${safe(row.name)}.</p>`,
+    }),
   };
 }
 

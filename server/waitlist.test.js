@@ -21,6 +21,8 @@ test("notifies hello with new artist signup details and visitor reply-to", () =>
   });
   assert.match(email.subject, /artist waitlist signup/i);
   assert.match(email.htmlContent, /&lt;Jamie Example&gt;/);
+  assert.match(email.htmlContent, /logo\.jpg/);
+  assert.match(email.htmlContent, /border-radius:50%/);
   assert.match(email.textContent, /Photography/);
 });
 

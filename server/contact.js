@@ -93,7 +93,12 @@ export function makeEmails(inquiry) {
       replyTo: { email: inquiry.email, name: inquiry.name },
       subject: `New ${typeLabel} inquiry`,
       textContent: textDetails,
-      htmlContent: `<h2>New contact form inquiry</h2><p><strong>Name:</strong> ${safeName}</p><p><strong>Email:</strong> ${safeEmail}</p><p><strong>Inquiry type:</strong> ${safeType}</p><p><strong>Service interest:</strong> ${safeInterest}</p><p><strong>Message:</strong></p><p style="white-space:pre-wrap">${safeMessage}</p>`,
+      htmlContent: renderBrandedEmail({
+        preheader: `New ${typeLabel.toLowerCase()} inquiry from ${inquiry.name}.`,
+        eyebrow: "NEW CONTACT INQUIRY",
+        title: `New ${typeLabel.toLowerCase()} inquiry`,
+        content: `<p style="margin:0 0 12px;"><strong>Name:</strong> ${safeName}</p><p style="margin:0 0 12px;"><strong>Email:</strong> <a href="mailto:${safeEmail}" style="color:#171510;">${safeEmail}</a></p><p style="margin:0 0 12px;"><strong>Inquiry type:</strong> ${safeType}</p><p style="margin:0 0 12px;"><strong>Service interest:</strong> ${safeInterest}</p><p style="margin:20px 0 8px;"><strong>Message</strong></p><div style="padding:16px;background-color:#f8f6f1;border-left:3px solid #f91d1d;border-radius:8px;white-space:pre-wrap;">${safeMessage}</div><p style="margin:18px 0 0;font-size:13px;color:#777165;">Reply directly to this email to respond to ${safeName}.</p>`,
+      }),
     },
     confirmation: {
       sender: SENDER,
