@@ -1,3 +1,5 @@
+import { renderBrandedEmail } from "./email-template.js";
+
 export const BREVO_API = "https://api.brevo.com/v3";
 
 // Phone-pasted settings often carry stray spaces or quotes. Strip them.
@@ -115,7 +117,12 @@ export async function sendWaitlistConfirmation(row, env) {
       : "We'll email you when VibeGig opens so you can start booking.";
   const subject = `You're on TheVibe's ${signupType} waitlist`;
   const textContent = `Hi ${firstName},\n\nThanks for joining TheVibe's ${signupType} waitlist. We've received your signup. ${message}\n\nTheVibe`;
-  const htmlContent = `<p>Hi ${greetingName},</p><p>Thanks for joining TheVibe's ${signupType} waitlist. We've received your signup. ${escapeHtml(message)}</p><p>TheVibe</p>`;
+  const htmlContent = renderBrandedEmail({
+    preheader: `You're confirmed on TheVibe's ${signupType} waitlist.`,
+    eyebrow: "EARLY ACCESS",
+    title: `You're on the ${signupType} waitlist.`,
+    content: `<p style="margin:0 0 16px;">Hi ${greetingName},</p><p style="margin:0 0 16px;">Thanks for joining TheVibe's ${signupType} waitlist. Your place is saved.</p><p style="margin:0;">${escapeHtml(message)}</p>`,
+  });
 
   return sendBrevoTransactionalEmail({
     sender: { name: "TheVibe", email: "hello@thevibe.red" },

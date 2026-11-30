@@ -7,6 +7,7 @@ import {
   escapeHtml,
   sendBrevoTransactionalEmail,
 } from "./brevo-contacts.js";
+import { renderBrandedEmail } from "./email-template.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INQUIRY_TYPE_KEYS = new Set(Object.keys(INQUIRY_TYPES));
@@ -100,7 +101,12 @@ export function makeEmails(inquiry) {
       replyTo: SENDER,
       subject: "We received your message",
       textContent: `Hi ${inquiry.name},\n\nThanks for contacting TheVibe about ${typeLabel.toLowerCase()}. We received your message and will get back to you as soon as we can.\n\nTheVibe`,
-      htmlContent: `<p>Hi ${safeName},</p><p>Thanks for contacting TheVibe about ${safeType.toLowerCase()}. We received your message and will get back to you as soon as we can.</p><p>TheVibe</p>`,
+      htmlContent: renderBrandedEmail({
+        preheader: "Your message has reached TheVibe. We'll be in touch soon.",
+        eyebrow: "MESSAGE RECEIVED",
+        title: "Thanks for getting in touch.",
+        content: `<p style="margin:0 0 16px;">Hi ${safeName},</p><p style="margin:0 0 16px;">Thanks for reaching out about ${safeType.toLowerCase()}. Your message is safely with our team.</p><p style="margin:0;">We'll review it and get back to you as soon as we can.</p>`,
+      }),
     },
   };
 }

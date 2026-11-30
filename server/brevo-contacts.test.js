@@ -34,6 +34,9 @@ test("sends a role-specific confirmation from the verified sender", async (t) =>
   assert.match(body.subject, /artist waitlist/);
   assert.match(body.htmlContent, /&lt;Jamie&gt;/);
   assert.match(body.textContent, /opens for bookings/);
+  assert.match(body.htmlContent, /https:\/\/www\.thevibe\.red\/logo\.jpg/);
+  assert.match(body.htmlContent, /border-radius:50%/);
+  assert.match(body.htmlContent, /EARLY ACCESS/);
 });
 
 test("reports Brevo rejection without throwing", async (t) => {

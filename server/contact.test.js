@@ -48,6 +48,9 @@ test("builds team notification with visitor reply-to and visitor confirmation", 
   assert.match(notification.textContent, /First line\nSecond line/);
   assert.equal(confirmation.to[0].email, "alex@example.com");
   assert.equal(confirmation.replyTo.email, "hello@thevibe.red");
+  assert.match(confirmation.htmlContent, /https:\/\/www\.thevibe\.red\/logo\.jpg/);
+  assert.match(confirmation.htmlContent, /border-radius:50%/);
+  assert.match(confirmation.htmlContent, /Thanks for getting in touch/);
 });
 
 test("routes contact notifications to the correct team inbox", () => {
