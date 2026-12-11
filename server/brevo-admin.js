@@ -110,7 +110,7 @@ export async function syncPending(env, limit = 20) {
 
   const rows = await sql`
     SELECT id, type, name, email, country, city, disciplines, booking_for,
-           instagram, x_handle, created_at
+           instagram, x_handle, portfolio_links, created_at
     FROM waitlist_signups
     WHERE brevo_status <> 'synced'
     ORDER BY brevo_attempts, id

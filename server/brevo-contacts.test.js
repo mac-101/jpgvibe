@@ -1,6 +1,27 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sendWaitlistConfirmation } from "./brevo-contacts.js";
+import { buildContact, sendWaitlistConfirmation } from "./brevo-contacts.js";
+
+test("maps all portfolio links to the Brevo portfolio attribute", () => {
+  const contact = buildContact({
+    type: "artist",
+    email: "artist@example.com",
+    name: "Artist",
+    country: "Nigeria",
+    city: "Lagos",
+    disciplines: ["Photography"],
+    portfolio_links: [
+      "https://portfolio.example/work",
+      "https://social.example/artist",
+    ],
+    created_at: "2026-12-11T00:00:00Z",
+  }, 3);
+
+  assert.equal(
+    contact.attributes.PORTFOLIO,
+    "https://portfolio.example/work\nhttps://social.example/artist",
+  );
+});
 
 test("sends a role-specific confirmation from the verified sender", async (t) => {
   const originalFetch = globalThis.fetch;

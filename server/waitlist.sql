@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS waitlist_signups (
   booking_for TEXT,
   instagram TEXT,
   x_handle TEXT,
+  portfolio_links TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[]
+    CHECK (cardinality(portfolio_links) <= 1),
   consented_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (type, email),
@@ -19,6 +21,7 @@ COMMENT ON COLUMN waitlist_signups.disciplines IS
   'artist: what they do. client: who they want to book.';
 
 ALTER TABLE waitlist_signups
+  ADD COLUMN IF NOT EXISTS portfolio_links TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
   ADD COLUMN IF NOT EXISTS brevo_status TEXT NOT NULL DEFAULT 'pending',
   ADD COLUMN IF NOT EXISTS brevo_synced_at TIMESTAMPTZ,
   ADD COLUMN IF NOT EXISTS brevo_error TEXT,

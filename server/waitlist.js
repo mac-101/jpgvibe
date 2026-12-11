@@ -18,6 +18,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const IG_RE = /^[A-Za-z0-9._]{1,30}$/;
 const X_RE = /^[A-Za-z0-9_]{1,15}$/;
 const MAX_DISCIPLINES = 5;
+const MAX_PORTFOLIO_LINKS = 1;
 
 const COUNTRIES = new Set(COUNTRY_GROUPS.flatMap((g) => g.options));
 const DISCIPLINES = new Set(DISCIPLINE_GROUPS.flatMap((g) => g.options));
@@ -29,6 +30,7 @@ function waitlistNotification(row) {
   const signupType = row.type === "artist" ? "Artist" : "Client";
   const safe = (value) => escapeHtml(value ?? "Not provided");
   const disciplines = row.disciplines?.join(", ") || "Not provided";
+  const portfolioLinks = row.portfolio_links ?? [];
   const details = [
     `New ${signupType.toLowerCase()} waitlist signup`,
     "",
@@ -39,6 +41,7 @@ function waitlistNotification(row) {
     `Interests: ${disciplines}`,
     ...(row.type === "artist"
       ? [
+          `Portfolio/work links: ${portfolioLinks.join(", ") || "Not provided"}`,
           `Instagram: ${row.instagram || "Not provided"}`,
           `X: ${row.x_handle || "Not provided"}`,
         ]
@@ -56,7 +59,7 @@ function waitlistNotification(row) {
       eyebrow: "NEW WAITLIST SIGNUP",
       title: `New ${signupType.toLowerCase()} signup`,
       content: `<p style="margin:0 0 12px;"><strong>Name:</strong> ${safe(row.name)}</p><p style="margin:0 0 12px;"><strong>Email:</strong> <a href="mailto:${safe(row.email)}" style="color:#171510;">${safe(row.email)}</a></p><p style="margin:0 0 12px;"><strong>Country:</strong> ${safe(row.country)}</p><p style="margin:0 0 12px;"><strong>City:</strong> ${safe(row.city)}</p><p style="margin:0 0 12px;"><strong>Interests:</strong> ${safe(disciplines)}</p>${row.type === "artist"
-        ? `<p style="margin:0 0 12px;"><strong>Instagram:</strong> ${safe(row.instagram)}</p><p style="margin:0 0 12px;"><strong>X:</strong> ${safe(row.x_handle)}</p>`
+        ? `<p style="margin:0 0 12px;"><strong>Portfolio/work links:</strong><br>${portfolioLinks.length ? portfolioLinks.map((link) => `<a href="${safe(link)}" style="color:#171510;">${safe(link)}</a>`).join("<br>") : "Not provided"}</p><p style="margin:0 0 12px;"><strong>Instagram:</strong> ${safe(row.instagram)}</p><p style="margin:0 0 12px;"><strong>X:</strong> ${safe(row.x_handle)}</p>`
         : `<p style="margin:0 0 12px;"><strong>Booking for:</strong> ${safe(row.booking_for)}</p>`}<p style="margin:18px 0 0;font-size:13px;color:#777165;">Reply directly to this email to contact ${safe(row.name)}.</p>`,
     }),
   };
@@ -94,7 +97,42 @@ function parseDisciplines(value) {
     : null;
 }
 
+function parsePortfolioLinks(value) {
+  if (value == null) return { valid: true, value: [] };
+  if (!Array.isArray(value) || value.length > MAX_PORTFOLIO_LINKS) {
+    return { valid: false, value: [] };
+  }
+
+  const links = [];
+  for (const item of value) {
+    if (typeof item !== "string") return { valid: false, value: [] };
+    const raw = item.trim();
+    if (!raw) continue;
+    if (raw.length > 2048) return { valid: false, value: [] };
+
+    try {
+      const url = new URL(
+        /^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : `https://${raw}`,
+      );
+      if (
+        !["http:", "https:"].includes(url.protocol) ||
+        !url.hostname.includes(".") ||
+        url.username ||
+        url.password
+      ) {
+        return { valid: false, value: [] };
+      }
+      links.push(url.href);
+    } catch {
+      return { valid: false, value: [] };
+    }
+  }
+
+  return { valid: true, value: [...new Set(links)] };
+}
+
 export { waitlistNotification };
+export { parsePortfolioLinks };
 
 export async function submitWaitlist({ body, databaseUrl, env = {} }) {
   const data = parseBody(body);
@@ -137,6 +175,7 @@ export async function submitWaitlist({ body, databaseUrl, env = {} }) {
   }
 
   let bookingFor = null;
+  let portfolioLinks = [];
   let instagram = null;
   let xHandle = null;
 
@@ -144,6 +183,10 @@ export async function submitWaitlist({ body, databaseUrl, env = {} }) {
     if (!BOOKING.has(data.bookingFor)) return fail("Tell us who you're booking for.");
     bookingFor = data.bookingFor;
   } else {
+    const parsedLinks = parsePortfolioLinks(data.portfolioLinks);
+    if (!parsedLinks.valid) return fail("Enter valid portfolio links.");
+    portfolioLinks = parsedLinks.value;
+
     const ig = parseHandle(data.instagram, IG_RE);
     const x = parseHandle(data.x, X_RE);
     if (!ig.valid) return fail("Enter a valid Instagram handle.");
@@ -166,18 +209,30 @@ export async function submitWaitlist({ body, databaseUrl, env = {} }) {
   // 1. Our database is the main record. If this fails, the sign-up fails.
   let sql;
   let row = null;
+  let isNewSignup = false;
   try {
     sql = neon(dbUrl);
     const rows = await sql`
       INSERT INTO waitlist_signups
-        (type, name, email, country, city, disciplines, booking_for, instagram, x_handle)
+        (type, name, email, country, city, disciplines, booking_for, instagram, x_handle, portfolio_links)
       VALUES
         (${type}, ${name}, ${email}, ${country}, ${city}, ${disciplines}::text[],
-         ${bookingFor}, ${instagram}, ${xHandle})
+         ${bookingFor}, ${instagram}, ${xHandle}, ${portfolioLinks}::text[])
       ON CONFLICT (type, email) DO NOTHING
       RETURNING id, type, name, email, country, city, disciplines, booking_for,
-                instagram, x_handle, created_at`;
-    row = rows[0] ?? null; // null when the person had already signed up
+                instagram, x_handle, portfolio_links, created_at`;
+    row = rows[0] ?? null;
+    isNewSignup = Boolean(row);
+
+    if (!row && type === "artist" && portfolioLinks.length) {
+      const updatedRows = await sql`
+        UPDATE waitlist_signups
+        SET portfolio_links = ${portfolioLinks}::text[]
+        WHERE type = 'artist' AND email = ${email}
+        RETURNING id, type, name, email, country, city, disciplines, booking_for,
+                  instagram, x_handle, portfolio_links, created_at`;
+      row = updatedRows[0] ?? null;
+    }
   } catch (error) {
     console.error("Waitlist submission failed.", error?.code ?? "database_error");
     return {
@@ -189,18 +244,25 @@ export async function submitWaitlist({ body, databaseUrl, env = {} }) {
   // 2. Brevo is a copy. It can never block the sign-up.
   if (row) {
     try {
-      const [result, confirmation, notification] = await Promise.all([
-        syncContact(row, env),
-        sendWaitlistConfirmation(row, env),
-        sendBrevoTransactionalEmail(waitlistNotification(row), env),
-      ]);
+      let result;
+      if (isNewSignup) {
+        const [syncResult, confirmation, notification] = await Promise.all([
+          syncContact(row, env),
+          sendWaitlistConfirmation(row, env),
+          sendBrevoTransactionalEmail(waitlistNotification(row), env),
+        ]);
+        result = syncResult;
+        if (!confirmation.ok) {
+          console.error("Waitlist confirmation email failed:", confirmation.error);
+        }
+        if (!notification.ok) {
+          console.error("Waitlist notification email failed:", notification.error);
+        }
+      } else {
+        result = await syncContact(row, env);
+      }
+
       if (!result.ok) console.error("Brevo sync failed:", result.error);
-      if (!confirmation.ok) {
-        console.error("Waitlist confirmation email failed:", confirmation.error);
-      }
-      if (!notification.ok) {
-        console.error("Waitlist notification email failed:", notification.error);
-      }
       await markResult(sql, row.id, result);
     } catch (error) {
       console.error(

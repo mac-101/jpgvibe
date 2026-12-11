@@ -53,6 +53,9 @@ export function buildContact(row, listId) {
 
   if (row.type === "artist") {
     attributes.DISCIPLINE = disciplines;
+    if (row.portfolio_links?.length) {
+      attributes.PORTFOLIO = row.portfolio_links.join("\n");
+    }
     const social = instagramUrl(row.instagram) ?? xUrl(row.x_handle);
     if (social) attributes.SOCIAL_LINK = social;
     if (row.instagram && row.x_handle) attributes.OTHER_SOCIAL = xUrl(row.x_handle);

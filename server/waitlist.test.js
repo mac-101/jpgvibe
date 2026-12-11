@@ -1,6 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { waitlistNotification } from "./waitlist.js";
+import { parsePortfolioLinks, waitlistNotification } from "./waitlist.js";
+
+test("validates and normalizes optional portfolio/work links", () => {
+  assert.deepEqual(parsePortfolioLinks(undefined), { valid: true, value: [] });
+  assert.deepEqual(
+    parsePortfolioLinks(["portfolio.example/work"]),
+    {
+      valid: true,
+      value: ["https://portfolio.example/work"],
+    },
+  );
+  assert.equal(
+    parsePortfolioLinks(["portfolio.example/work", "social.example/me"]).valid,
+    false,
+  );
+  assert.equal(parsePortfolioLinks(["javascript:alert(1)"]).valid, false);
+});
 
 test("notifies hello with new artist signup details and visitor reply-to", () => {
   const email = waitlistNotification({
@@ -10,6 +26,7 @@ test("notifies hello with new artist signup details and visitor reply-to", () =>
     country: "Nigeria",
     city: "Lagos",
     disciplines: ["Photography"],
+    portfolio_links: ["https://jamie.example/work"],
     instagram: "jamie.photo",
     x_handle: null,
   });
@@ -24,6 +41,7 @@ test("notifies hello with new artist signup details and visitor reply-to", () =>
   assert.match(email.htmlContent, /logo\.jpg/);
   assert.match(email.htmlContent, /border-radius:50%/);
   assert.match(email.textContent, /Photography/);
+  assert.match(email.htmlContent, /https:\/\/jamie\.example\/work/);
 });
 
 test("includes client booking details in waitlist notification", () => {

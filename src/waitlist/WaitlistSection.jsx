@@ -2,7 +2,7 @@ import { ROUTES } from "../routes";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { FaArrowRight, FaCheck, FaPlus, FaXmark } from "react-icons/fa6";
+import { FaArrowRight, FaCheck, FaXmark } from "react-icons/fa6";
 import {
   BOOKING_FOR,
   CITIES,
@@ -25,10 +25,32 @@ const MAX_DISCIPLINES = 5;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const IG_RE = /^[A-Za-z0-9._]{1,30}$/;
 const X_RE = /^[A-Za-z0-9_]{1,15}$/;
-const FIELD_ORDER = ["name", "email", "country", "city", "bookingFor", "disciplines", "instagram", "x", "consent"];
+const FIELD_ORDER = ["name", "email", "country", "city", "bookingFor", "disciplines", "portfolioLinks", "instagram", "x", "consent"];
 
-const fieldId = (kind, key) =>
-  key === "disciplines" ? `${kind}-disciplines-0` : `${kind}-${key}`;
+const fieldId = (kind, key) => {
+  if (key === "disciplines") return `${kind}-disciplines-select`;
+  if (key === "portfolioLinks") return `${kind}-portfolio-link-0`;
+  return `${kind}-${key}`;
+};
+
+function isValidWorkLink(value) {
+  const link = value.trim();
+  if (!link || link.length > 2048) return false;
+
+  try {
+    const url = new URL(
+      /^[a-z][a-z\d+.-]*:/i.test(link) ? link : `https://${link}`,
+    );
+    return (
+      ["http:", "https:"].includes(url.protocol) &&
+      url.hostname.includes(".") &&
+      !url.username &&
+      !url.password
+    );
+  } catch {
+    return false;
+  }
+}
 
 // Accepts "@name", "name" or a profile link, and returns just the handle
 const cleanHandle = (value = "") =>
@@ -44,10 +66,12 @@ const makeForm = (kind) => ({
     email: "",
     country: "",
     city: "",
-    disciplines: [""],
+    disciplines: [],
     consent: false,
     website: "", // honeypot
-    ...(kind === "artist" ? { instagram: "", x: "" } : { bookingFor: "" }),
+    ...(kind === "artist"
+      ? { portfolioLinks: [""], instagram: "", x: "" }
+      : { bookingFor: "" }),
   },
   errors: {},
   status: "idle", // idle | sending | sent | error
@@ -59,10 +83,18 @@ function validate(kind, v) {
   if (!EMAIL_RE.test(v.email.trim())) e.email = "Enter a valid email address.";
   if (!v.country) e.country = "Select your country.";
   if (v.city.trim().length < 2) e.city = "Enter your city.";
-  if (!v.disciplines[0])
+  if (!v.disciplines.length)
     e.disciplines = kind === "artist" ? "Choose what you do." : "Choose who you would like to book.";
 
   if (kind === "artist") {
+    if (
+      (v.portfolioLinks ?? []).some(
+        (link) => link.trim() && !isValidWorkLink(link),
+      )
+    ) {
+      e.portfolioLinks = "Enter a valid website address, such as your-work.com.";
+    }
+
     const ig = cleanHandle(v.instagram);
     const x = cleanHandle(v.x);
     if (ig && !IG_RE.test(ig)) e.instagram = "Use letters, numbers, dots and underscores only.";
@@ -87,7 +119,15 @@ function buildPayload(kind, v) {
     consentedAt: new Date().toISOString(),
   };
   return kind === "artist"
-    ? { ...base, disciplines: chosen, instagram: cleanHandle(v.instagram) || null, x: cleanHandle(v.x) || null }
+    ? {
+        ...base,
+        disciplines: chosen,
+        portfolioLinks: (v.portfolioLinks ?? [])
+          .map((link) => link.trim())
+          .filter(Boolean),
+        instagram: cleanHandle(v.instagram) || null,
+        x: cleanHandle(v.x) || null,
+      }
     : { ...base, bookingFor: v.bookingFor, whoToBook: chosen };
 }
 
@@ -189,86 +229,95 @@ function Pitch({ kind }) {
   );
 }
 
-/* ---------- Discipline dropdowns with "add another" ---------- */
-function DisciplinePicker({ idPrefix, label, addLabel, values, onChange, error }) {
-  const setAt = (i, value) => onChange(values.map((v, idx) => (idx === i ? value : v)));
-  const add = () => onChange([...values, ""]);
-  const remove = (i) => onChange(values.filter((_, idx) => idx !== i));
-  const canAdd = values.length < MAX_DISCIPLINES && values[values.length - 1] !== "";
+/* ---------- Multi-select dropdown with removable selected pills ---------- */
+function DisciplinePicker({ idPrefix, label, values, onChange, error }) {
+  const id = `${idPrefix}-disciplines-select`;
+  const add = (value) => {
+    if (value && !values.includes(value) && values.length < MAX_DISCIPLINES) {
+      onChange([...values, value]);
+    }
+  };
+  const remove = (value) => onChange(values.filter((item) => item !== value));
 
   return (
-    <div className="space-y-3">
-      {values.map((value, i) => {
-        const id = `${idPrefix}-disciplines-${i}`;
-        return (
-          <div key={i} className="flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <Field
-                id={id}
-                label={i === 0 ? label : `${label} ${i + 1}`}
-                hideLabel={i > 0}
-                error={i === 0 ? error : undefined}
-              >
-                <SelectBox
-                  id={id}
-                  value={value}
-                  onChange={(e) => setAt(i, e.target.value)}
-                  error={i === 0 ? error : undefined}
-                >
-                  <option value="" disabled style={optionStyle}>
-                    Choose one
+    <Field id={id} label={label} error={error}>
+      <div className="relative z-10 flex min-h-[54px] w-full flex-wrap items-center gap-2 rounded-[11px] bg-[#000000] p-3">
+        {values.map((value) => (
+          <span
+            key={value}
+            className="font-label inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs"
+            style={{ background: "var(--jpg-gradient)", color: "var(--jpg-black)" }}
+          >
+            {value}
+            <button
+              type="button"
+              onClick={() => remove(value)}
+              aria-label={`Remove ${value}`}
+              className="flex h-5 w-5 items-center justify-center rounded-full transition-colors hover:bg-black/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--jpg-black)]"
+            >
+              <FaXmark aria-hidden="true" />
+            </button>
+          </span>
+        ))}
+        {values.length < MAX_DISCIPLINES ? (
+          <select
+            id={id}
+            value=""
+            onChange={(event) => add(event.target.value)}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? `${id}-error` : undefined}
+            className="min-w-[145px] flex-1 cursor-pointer bg-transparent px-2 py-2 font-body text-base text-[var(--jpg-cream)] focus:outline-none [color-scheme:dark]"
+          >
+            <option value="" disabled style={optionStyle}>
+              {values.length ? "Choose another..." : "Choose what you do..."}
+            </option>
+            {DISCIPLINE_GROUPS.map((group) => (
+              <optgroup key={group.group} label={group.group} style={optionStyle}>
+                {group.options.map((option) => (
+                  <option
+                    key={option}
+                    value={option}
+                    disabled={values.includes(option)}
+                    style={optionStyle}
+                  >
+                    {option}
                   </option>
-                  {DISCIPLINE_GROUPS.map((g) => (
-                    <optgroup key={g.group} label={g.group} style={optionStyle}>
-                      {g.options.map((option) => (
-                        <option
-                          key={option}
-                          value={option}
-                          style={optionStyle}
-                          disabled={values.includes(option) && value !== option}
-                        >
-                          {option}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </SelectBox>
-              </Field>
-            </div>
-
-            {i > 0 && (
-              <button
-                type="button"
-                onClick={() => remove(i)}
-                aria-label={`Remove ${label.toLowerCase()} ${i + 1}`}
-                className="flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-xl border transition-colors duration-300 hover:border-[var(--jpg-red)] hover:text-[var(--jpg-red)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--jpg-cream)]"
-                style={{ color: "var(--jpg-cream)", borderColor: "var(--jpg-border)" }}
-              >
-                <FaXmark aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        );
-      })}
-
-      <div className="flex flex-wrap items-center gap-4">
-        <button
-          type="button"
-          onClick={add}
-          disabled={!canAdd}
-          className="font-label inline-flex items-center gap-2.5 rounded-full border px-4 py-2.5 transition-colors duration-300 hover:border-[var(--jpg-red)] hover:text-[var(--jpg-red)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--jpg-cream)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[var(--jpg-border)] disabled:hover:text-[var(--jpg-cream)]"
-          style={{ color: "var(--jpg-cream)", borderColor: "var(--jpg-border)" }}
-        >
-          <FaPlus aria-hidden="true" />
-          {addLabel}
-        </button>
-        {values.length >= MAX_DISCIPLINES && (
-          <p className="text-sm" style={{ opacity: 0.6 }}>
-            You can add up to {MAX_DISCIPLINES}.
-          </p>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        ) : (
+          <span className="px-2 py-2 text-sm" style={{ color: "var(--jpg-muted)" }}>
+            Remove a selection to add another
+          </span>
         )}
       </div>
-    </div>
+    </Field>
+  );
+}
+
+function PortfolioLinks({ kind, value, onChange, error }) {
+  const id = `${kind}-portfolio-link-0`;
+  return (
+    <Field
+      id={id}
+      label="Portfolio or work link (optional)"
+      error={error}
+    >
+      <TextInput
+        id={id}
+        type="text"
+        inputMode="url"
+        autoComplete="url"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        placeholder="your-work.com"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        error={error}
+      />
+    </Field>
   );
 }
 
@@ -487,11 +536,19 @@ function WaitlistForm({ kind, state, update }) {
           <DisciplinePicker
             idPrefix={kind}
             label={isArtist ? "What do you do" : "Who would you like to book"}
-            addLabel={isArtist ? "Add another discipline" : "Add another creative"}
             values={values.disciplines}
             onChange={(next) => setValue("disciplines", next)}
             error={errors.disciplines}
           />
+
+          {isArtist && (
+            <PortfolioLinks
+              kind={kind}
+              value={values.portfolioLinks[0] ?? ""}
+              onChange={(next) => setValue("portfolioLinks", [next])}
+              error={errors.portfolioLinks}
+            />
+          )}
 
           {isArtist && (
             <div className="grid gap-7 sm:grid-cols-2">
