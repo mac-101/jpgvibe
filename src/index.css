@@ -86,3 +86,17 @@
     scroll-behavior: auto !important;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+@media print {
+  body { background: #fff !important; color: #000 !important; }
+  header { display: none !important; }
+  .legal-print, .legal-print * {
+    color: #000 !important;
+    background: transparent !important;
+    border-color: #bbb !important;
+  }
+}

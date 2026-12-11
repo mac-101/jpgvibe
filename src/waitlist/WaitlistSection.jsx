@@ -388,7 +388,7 @@ function WaitlistForm({ kind, state, update }) {
 
   return (
     <div
-      className="rounded-3xl border bg-[var(--jpg-surface)] p-6 shadow-[0_30px_80px_rgba(0,0,0,0.5)] sm:p-10"
+      className="rounded-3xl border bg-[var(--jpg-surface)] p-5 shadow-[0_30px_80px_rgba(0,0,0,0.5)] sm:p-8"
       style={{ borderColor: "var(--jpg-border)" }}
     >
       {status === "sent" ? (
@@ -440,36 +440,38 @@ function WaitlistForm({ kind, state, update }) {
 </p>
         </div>
       ) : (
-        <form onSubmit={onSubmit} noValidate className="space-y-7">
+        <form onSubmit={onSubmit} noValidate className="space-y-5">
           <h2 className="text-2xl sm:text-3xl">{pitch.formTitle}</h2>
 
-          <Field id={`${kind}-name`} label="Full name" error={errors.name}>
-            <TextInput
-              id={`${kind}-name`}
-              name="name"
-              type="text"
-              autoComplete="name"
-              placeholder="Your full name"
-              value={values.name}
-              onChange={onText}
-              error={errors.name}
-            />
-          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id={`${kind}-name`} label="Full name" error={errors.name}>
+              <TextInput
+                id={`${kind}-name`}
+                name="name"
+                type="text"
+                autoComplete="name"
+                placeholder="Your full name"
+                value={values.name}
+                onChange={onText}
+                error={errors.name}
+              />
+            </Field>
 
-          <Field id={`${kind}-email`} label="Email address" error={errors.email}>
-            <TextInput
-              id={`${kind}-email`}
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={values.email}
-              onChange={onText}
-              error={errors.email}
-            />
-          </Field>
+            <Field id={`${kind}-email`} label="Email address" error={errors.email}>
+              <TextInput
+                id={`${kind}-email`}
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={values.email}
+                onChange={onText}
+                error={errors.email}
+              />
+            </Field>
+          </div>
 
-          <div className="grid gap-7 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field id={`${kind}-country`} label="Country" error={errors.country}>
               <SelectBox
                 id={`${kind}-country`}
@@ -551,7 +553,7 @@ function WaitlistForm({ kind, state, update }) {
           )}
 
           {isArtist && (
-            <div className="grid gap-7 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               {[
                 { key: "instagram", label: "Instagram" },
                 { key: "x", label: "X / Twitter" },

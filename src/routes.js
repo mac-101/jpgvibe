@@ -5,5 +5,10 @@ export const ROUTES = {
   live: "/live",
   contact: "/contact",
   waitlist: "/waitlist",
-  photobook: "/photobook"
+  photobook: "/photobook",
+  privacy: "/privacy",
+  cookies: "/cookies",
+  terms: "/terms",
+  copyright: "/copyright",
+  accessibility: "/accessibility",
 };

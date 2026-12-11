@@ -4,8 +4,9 @@ import {
     useReducedMotion
 } from "framer-motion";
 import { ROUTES } from "../routes";
+import LegalLinks from "../legal/LegalLinks";
 
-export default function Footer() {
+export default function Footer({ onOpenCookieSettings }) {
     const reduced = useReducedMotion();
     const ease = [0.22, 1, 0.36, 1];
 
@@ -130,6 +131,17 @@ export default function Footer() {
                                 </span>
                             </a>
                         </nav>
+
+                        <div className="mt-6 flex flex-col gap-5 border-t border-[var(--jpg-border)] pt-6 sm:flex-row sm:items-center sm:justify-between">
+                            <LegalLinks className="text-sm text-[var(--jpg-muted)]" />
+                            <button
+                                type="button"
+                                onClick={onOpenCookieSettings}
+                                className="w-fit text-sm text-[var(--jpg-muted)] underline underline-offset-4 transition-colors hover:text-[var(--jpg-cream)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--jpg-cream)]"
+                            >
+                                Cookie settings
+                            </button>
+                        </div>
 
                     </motion.div>
 

@@ -39,4 +39,9 @@ export const PAGE_SEO = {
     description:
       "VibeGig is a platform in development for artists to connect, find opportunities and grow their creative practice. Join the artist waitlist.",
   },
+  [ROUTES.privacy]: { title: "Privacy Policy | thevibe.", description: "How thevibe. collects, uses and protects your personal information." },
+  [ROUTES.cookies]: { title: "Cookie Policy | thevibe.", description: "How thevibe. uses cookies." },
+  [ROUTES.terms]: { title: "Terms of Use | thevibe.", description: "The terms for using the thevibe. website." },
+  [ROUTES.copyright]: { title: "Featured Work & Copyright | thevibe.", description: "How thevibe. features artists' work and protects their copyright." },
+  [ROUTES.accessibility]: { title: "Accessibility | thevibe.", description: "How thevibe. aims to make the site easy to use for everyone." },
 };
