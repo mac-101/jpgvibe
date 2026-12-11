@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ROUTES } from "../routes";
 
-const CONSENT_BANNER_DELAY_MS = 800;
+const CONSENT_BANNER_DELAY_MS = 1000;
 
 export default function CookieConsent({
   choice,
