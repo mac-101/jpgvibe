@@ -1,6 +1,9 @@
+import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ROUTES } from "../routes";
+
+const CONSENT_BANNER_DELAY_MS = 800;
 
 export default function CookieConsent({
   choice,
@@ -8,8 +11,19 @@ export default function CookieConsent({
   onChoose,
 }) {
   const reduced = useReducedMotion();
+  const [ready, setReady] = useState(() => choice !== null);
 
-  if (choice !== null) return null;
+  useEffect(() => {
+    if (choice !== null || ready) return undefined;
+
+    const timer = window.setTimeout(
+      () => setReady(true),
+      CONSENT_BANNER_DELAY_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [choice, ready]);
+
+  if (choice !== null || !ready) return null;
 
   return (
     <motion.aside
