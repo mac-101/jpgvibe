@@ -1,8 +1,8 @@
 # Privacy Policy
-Last updated: 11 December 2026
+Last updated: 16 December 2026
 
 ## 1. Who we are
-thevibe. (“thevibe.”, “we”, “us”, “our”) is an organisation and community for artists from Africa and the diaspora, based in London, United Kingdom.
+thevibe. (“thevibe.”, “we”, “us”, “our”) is an organisation and community for artists from Africa and the diaspora.
 
 For data protection purposes, we are the “controller” of the personal information described in this policy.
 
@@ -109,29 +109,16 @@ To use any of these rights, email {{EMAIL}} with the subject line “Privacy req
 ## 11. Complaints
 If you are unhappy with how we have handled your information, please contact us first so we can try to put it right. You also have the right to complain to your data protection regulator (see section 12).
 
-## 12. Extra information for your country
-
-- **United Kingdom:** Our lead regulator is the Information Commissioner’s Office (ico.org.uk).
-- **European Union and EEA:** You have the rights in section 10 under the EU GDPR. You can complain to the data protection authority in your country.
-- **Nigeria:** You have rights under the Nigeria Data Protection Act 2023. You can contact the Nigeria Data Protection Commission.
-- **Ghana:** You have rights under the Data Protection Act, 2012 (Act 843). You can contact the Data Protection Commission of Ghana.
-- **Kenya:** You have rights under the Data Protection Act, 2019. You can contact the Office of the Data Protection Commissioner.
-- **South Africa:** You have rights under the Protection of Personal Information Act (POPIA). You can contact the Information Regulator.
-- **Zimbabwe:** You have rights under the Cyber and Data Protection Act. You can contact the Postal and Telecommunications Regulatory Authority of Zimbabwe (POTRAZ).
-- **Brazil:** You have rights under the Lei Geral de Proteção de Dados (LGPD), including the right to information about who we share data with. You can contact the ANPD.
-- **United States, including California:** You have the right to know what personal information we collect, use and disclose, and to ask us to delete or correct it. We do not sell or “share” personal information for cross-context behavioural advertising, and we will not treat you differently for using your rights. You may use an authorised agent, and we will verify the request. We honour Global Privacy Control signals.
-- **Everywhere else:** You have the rights in section 10, and any additional rights your local law gives you.
-
-## 13. Age
+## 12. Age
 The site and waitlist are for people aged 18 and over. We do not knowingly collect information from anyone under 18. If you think a child has given us their details, contact us and we will delete them.
 
-## 14. Links to other sites
+## 13. Links to other sites
 Our site links to Instagram, X and other websites. We are not responsible for their privacy practices, so please read their policies.
 
-## 15. Changes to this policy
+## 14. Changes to this policy
 We may update this policy as thevibe. grows. We will change the “last updated” date and, if the changes are significant, tell you by email or on the site.
 
-## 16. Contact us
+## 15. Contact us
 thevibe., London, United Kingdom
 
 Email: {{EMAIL}}
