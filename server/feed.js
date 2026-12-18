@@ -79,7 +79,7 @@ export async function getFeed({
   const useInstagram = sources.includes("instagram");
   const useX = sources.includes("x");
 
-  const cacheSeconds = useX ? SIX_HOURS : HALF_HOUR;
+  const cacheSeconds = useX && after ? SIX_HOURS : HALF_HOUR;
 
   if (!sources.length) {
     return {

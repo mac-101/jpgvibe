@@ -59,6 +59,10 @@ function clearAnalyticsChoice() {
   }
 }
 
+function FeedRoute({ children }) {
+  return <InstagramProvider>{children}</InstagramProvider>;
+}
+
 function AppRoutes() {
   return (
     <Routes>
@@ -67,11 +71,11 @@ function AppRoutes() {
       <Route path={ROUTES.terms} element={<LegalPage key="terms" doc="terms" />} />
       <Route path={ROUTES.copyright} element={<LegalPage key="copyright" doc="copyright" />} />
       <Route path={ROUTES.accessibility} element={<LegalPage key="accessibility" doc="accessibility" />} />
-      <Route path={ROUTES.home} element={<Home />} />
-      <Route path={ROUTES.services} element={<ServicesPage />} />
-      <Route path={ROUTES.live} element={<InstagramPage />} />
+      <Route path={ROUTES.home} element={<FeedRoute><Home /></FeedRoute>} />
+      <Route path={ROUTES.services} element={<FeedRoute><ServicesPage /></FeedRoute>} />
+      <Route path={ROUTES.live} element={<FeedRoute><InstagramPage /></FeedRoute>} />
       <Route path={ROUTES.photobook} element={<Photobook />} />
-      <Route path={ROUTES.about} element={<AboutPage />} />
+      <Route path={ROUTES.about} element={<FeedRoute><AboutPage /></FeedRoute>} />
       <Route path={ROUTES.contact} element={<ContactPage />} />
       <Route path={ROUTES.waitlist} element={<WaitlistPage />} />
       <Route path="/art-feed" element={<Navigate to={ROUTES.live} replace />} />
@@ -140,14 +144,11 @@ function App() {
         <ScrollToTop />
         {hasLoadedAnalytics && <Analytics beforeSend={filterAnalyticsEvent} />}
 
-        <InstagramProvider>
-
-          <Navbar />
-          <main id="main">
-            <AppRoutes />
-          </main>
-          <Footer onOpenCookieSettings={openCookieSettings} />
-        </InstagramProvider>
+        <Navbar />
+        <main id="main">
+          <AppRoutes />
+        </main>
+        <Footer onOpenCookieSettings={openCookieSettings} />
         <CookieConsent
           choice={analyticsChoice}
           globalPrivacyControl={globalPrivacyControl}

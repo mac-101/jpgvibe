@@ -3,10 +3,48 @@ import { fetchPosts } from "./data";
 import { hasMedia } from "./utils";
 import { InstagramContext } from "./InstagramContext";
 
-const FIRST_PAGE = 40; // fetched once when the app loads
+const FIRST_PAGE = 40;
 const NEXT_PAGE = 40; // infinite scroll on the Instagram page
+const FEED_REFRESH_INTERVAL_MS = 30 * 60 * 1000;
+const FEED_STORAGE_KEY = "jpgvibe-feed-cache";
 const Lightbox = lazy(() => import("./Lighbox.jsx"));
 let firstPagePromise;
+let firstPageFetchedAt = 0;
+
+function readCachedFeed() {
+  try {
+    const cached = JSON.parse(
+      window.localStorage.getItem(FEED_STORAGE_KEY) || "null"
+    );
+
+    if (!Array.isArray(cached?.posts)) return null;
+
+    return {
+      posts: cached.posts,
+      status: cached.posts.length ? "ready" : "loading",
+      after: cached.after ?? null,
+      hasMore: Boolean(cached.hasMore),
+    };
+  } catch (error) {
+    console.warn("Unable to read the cached social feed.", error);
+    return null;
+  }
+}
+
+function cacheFeed(res) {
+  try {
+    window.localStorage.setItem(
+      FEED_STORAGE_KEY,
+      JSON.stringify({
+        posts: res.data,
+        after: res.paging?.after ?? null,
+        hasMore: Boolean(res.paging?.hasMore),
+      })
+    );
+  } catch (error) {
+    console.warn("Unable to cache the social feed.", error);
+  }
+}
 
 async function fetchMediaPosts(limit, after = null) {
   const posts = [];
@@ -34,22 +72,37 @@ async function fetchMediaPosts(limit, after = null) {
 }
 
 function fetchFirstPage() {
-  if (!firstPagePromise) {
-    firstPagePromise = fetchMediaPosts(FIRST_PAGE).catch((error) => {
-      firstPagePromise = null;
-      throw error;
-    });
+  if (
+    !firstPagePromise ||
+    (firstPageFetchedAt > 0 &&
+      Date.now() - firstPageFetchedAt >= FEED_REFRESH_INTERVAL_MS - 1000)
+  ) {
+    firstPageFetchedAt = 0;
+    firstPagePromise = fetchMediaPosts(FIRST_PAGE)
+      .then((result) => {
+        firstPageFetchedAt = Date.now();
+        return result;
+      })
+      .catch((error) => {
+        firstPagePromise = null;
+        firstPageFetchedAt = 0;
+        throw error;
+      });
   }
+
   return firstPagePromise;
 }
 
 export default function InstagramProvider({ children }) {
-  const [feed, setFeed] = useState({
-    posts: [],
-    status: "loading", // loading | ready | error
-    after: null,
-    hasMore: false,
-  });
+  const [feed, setFeed] = useState(
+    () =>
+      readCachedFeed() || {
+        posts: [],
+        status: "loading",
+        after: null,
+        hasMore: false,
+      }
+  );
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState(false);
   const [openIndex, setOpenIndex] = useState(null);
@@ -60,9 +113,14 @@ export default function InstagramProvider({ children }) {
   postsLength.current = feed.posts.length;
 
   const loadFirst = useCallback(async () => {
-    setFeed((f) => ({ ...f, status: "loading" }));
+    setFeed((f) => ({
+      ...f,
+      status: f.posts.length ? "ready" : "loading",
+    }));
+
     try {
       const res = await fetchFirstPage();
+      cacheFeed(res);
       setFeed({
         posts: res.data,
         status: "ready",
@@ -70,13 +128,30 @@ export default function InstagramProvider({ children }) {
         hasMore: Boolean(res.paging?.hasMore),
       });
     } catch {
-      setFeed((f) => ({ ...f, status: "error" }));
+      setFeed((f) => ({
+        ...f,
+        status: f.posts.length ? "ready" : "error",
+      }));
     }
   }, []);
 
-  // The one fetch for the whole site
   useEffect(() => {
-    loadFirst();
+    let refreshTimer;
+    let cancelled = false;
+
+    const refresh = async () => {
+      await loadFirst();
+      if (!cancelled) {
+        refreshTimer = window.setTimeout(refresh, FEED_REFRESH_INTERVAL_MS);
+      }
+    };
+
+    refresh();
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(refreshTimer);
+    };
   }, [loadFirst]);
 
   const loadMore = useCallback(async () => {
