@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import legacy from '@vitejs/plugin-legacy'
 
 import { defineConfig, loadEnv } from "vite";
 // ...keep your existing imports (react, tailwindcss, etc.)
@@ -144,6 +145,9 @@ export default defineConfig(({ mode }) => {
       feedApi(env),
       waitlistApi(env),
       contactApi(env),
+      legacy({
+        targets: ['defaults', 'ios >= 10.3', 'Android >= 5', 'not IE 11']
+      })
     ],
   };
 });
