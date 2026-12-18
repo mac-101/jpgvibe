@@ -108,39 +108,60 @@ export default function Footer({ onOpenCookieSettings }) {
                             </div>
                         </div>
 
-                        <nav
-                            aria-label="Footer navigation"
-                            className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-[var(--jpg-border)] pt-6"
-                        >
-                            <a
-                                href={ROUTES.about}
-                                className="group inline-flex items-center gap-2 text-[var(--jpg-muted)] transition-colors hover:text-[var(--jpg-cream)]"
-                            >
-                                About thevibe
-                                <span className="transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1">
-                                    <FaArrowRight />
-                                </span>
-                            </a>
-                            <a
-                                href={ROUTES.contact}
-                                className="group inline-flex items-center gap-2 text-[var(--jpg-muted)] transition-colors hover:text-[var(--jpg-cream)]"
-                            >
-                                Contact
-                                <span className="transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1">
-                                    <FaArrowRight />
-                                </span>
-                            </a>
-                        </nav>
+                        <div className="mt-12 border-t border-[var(--jpg-border)] pt-8">
+                            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+                                <div>
+                                    <h3 className="mb-4 font-label text-xs uppercase tracking-[0.14em] text-[var(--jpg-cream)]/50">
+                                        TheVibe
+                                    </h3>
+                                    <nav aria-label="TheVibe navigation">
+                                        <ul className="flex flex-col gap-3 text-sm text-[var(--jpg-muted)]">
+                                            <li>
+                                                <a
+                                                    href={ROUTES.about}
+                                                    className="group inline-flex items-center gap-2 transition-colors hover:text-[var(--jpg-cream)]"
+                                                >
+                                                    About thevibe
+                                                    <span className="transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1">
+                                                        <FaArrowRight aria-hidden="true" />
+                                                    </span>
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a
+                                                    href={ROUTES.contact}
+                                                    className="group inline-flex items-center gap-2 transition-colors hover:text-[var(--jpg-cream)]"
+                                                >
+                                                    Contact
+                                                    <span className="transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1">
+                                                        <FaArrowRight aria-hidden="true" />
+                                                    </span>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </nav>
+                                </div>
 
-                        <div className="mt-6 flex flex-col gap-5 border-t border-[var(--jpg-border)] pt-6 sm:flex-row sm:items-center sm:justify-between">
-                            <LegalLinks className="text-sm text-[var(--jpg-muted)]" />
-                            <button
-                                type="button"
-                                onClick={onOpenCookieSettings}
-                                className="w-fit text-sm text-[var(--jpg-muted)] underline underline-offset-4 transition-colors hover:text-[var(--jpg-cream)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--jpg-cream)]"
-                            >
-                                Cookie settings
-                            </button>
+                                <div className="sm:col-span-2">
+                                    <h3 className="mb-4 font-label text-xs uppercase tracking-[0.14em] text-[var(--jpg-cream)]/50">
+                                        Legal
+                                    </h3>
+                                    <LegalLinks className="text-sm text-[var(--jpg-muted)]" />
+                                </div>
+
+                                <div>
+                                    <h3 className="mb-4 font-label text-xs uppercase tracking-[0.14em] text-[var(--jpg-cream)]/50">
+                                        Preferences
+                                    </h3>
+                                    <button
+                                        type="button"
+                                        onClick={onOpenCookieSettings}
+                                        className="text-left text-sm text-[var(--jpg-muted)] underline underline-offset-4 transition-colors hover:text-[var(--jpg-cream)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--jpg-cream)]"
+                                    >
+                                        Cookie settings
+                                    </button>
+                                </div>
+                            </div>
                         </div>
 
                     </motion.div>

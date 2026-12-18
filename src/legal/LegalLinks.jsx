@@ -4,7 +4,7 @@ import { LEGAL_DOCS } from "./documents";
 export default function LegalLinks({ className = "" }) {
   return (
     <nav aria-label="Legal navigation">
-      <ul className={`flex flex-wrap gap-x-6 gap-y-3 ${className}`}>
+      <ul className={`grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 ${className}`}>
         {Object.entries(LEGAL_DOCS).map(([key, d]) => (
           <li key={key}>
             <Link
